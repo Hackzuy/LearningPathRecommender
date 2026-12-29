@@ -13,3 +13,7 @@ Thumbs.db
 submission.zip
 build/
 dist/
+
+# Restored runtime/research data and generated data outputs.
+# Files already tracked under data/ remain tracked.
+/data/

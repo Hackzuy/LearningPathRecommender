@@ -2,7 +2,7 @@
 
 This project generates learning paths from MIT OpenCourseWare course content. It uses concept graphs and a trained LightGBM model, served through FastAPI and a Streamlit interface. Users select a topic and known concepts, then request recommendations or branched learning paths.
 
-The supplied data and models allow local recommendations without retraining. Resource search and model-assisted cleanup are optional online features.
+The trained model and runtime data are supplied separately in the [v1.0.0 release](https://github.com/Hackzuy/LearningPathRecommender/releases/tag/v1.0.0). Download and extract the runtime archive as described below to run local recommendations without retraining. Resource search and model-assisted cleanup are optional online features.
 
 ## Authorship and provenance
 
@@ -29,11 +29,11 @@ Private credentials and personal configuration files are excluded from this subm
 - Python 3.11 or 3.12 for running from source.
 - Internet access for the initial dependency installation.
 - Microsoft Edge WebView2 Runtime for the Windows desktop window. The browser interface does not require WebView2.
-- The complete project folder, including the extracted `data` directory.
+- The source checkout with the runtime archive extracted into its root; see [Download runtime data](#download-runtime-data).
 
 ## Included folder structure
 
-The tree below describes the supplied project. Keep the numbered data directories and their contents in place. The outer project folder may be renamed or moved.
+The tree below describes the complete research project layout. A Git clone or GitHub source archive contains the source files and seven small tracked data files. Larger datasets and trained models are distributed as release assets. The runtime archive supplies only the data needed by the application; the research archives contain the additional processing and training artifacts. Keep the numbered data directories in place when extracting archives. The outer project folder may be renamed or moved.
 
 ```text
 LearningPathRecommender_PFE/
@@ -120,6 +120,63 @@ The application reads these assets under `data/processed/06_LLM_output/`:
 | Concept whitelists | All supplied files in `18_api_outputs/concept_whitelists/` |
 
 The other datasets document extraction, processing, training and evaluation. Recommendation scripts ending in `_base.py` provide implementations used by other scripts and are required source files.
+
+## Download runtime data
+
+A Git clone or GitHub-generated source ZIP does not include the trained model and complete runtime data.
+
+Download [runtime-data-v1.0.0.zip](https://github.com/Hackzuy/LearningPathRecommender/releases/download/v1.0.0/runtime-data-v1.0.0.zip) from the [v1.0.0 release](https://github.com/Hackzuy/LearningPathRecommender/releases/tag/v1.0.0) and extract it into the project root, next to `README.md`, `api/`, and `requirements.txt`. Preserve the archive's `data/` directory structure.
+
+The runtime archive contains 172 files: the trained model, feature schema, graph features, topic graph edges, and concept whitelists. Earlier research archives are not required to run the application.
+
+On Windows, open PowerShell in the source checkout's root and run the following commands. They download the archive into a temporary directory, verify its SHA-256 checksum, and extract it into the current project directory.
+
+```powershell
+if (-not (Test-Path -LiteralPath '.\api\learning_path_api.py')) {
+    throw 'Open PowerShell in the source checkout root before continuing.'
+}
+
+$ReleaseBase = 'https://github.com/Hackzuy/LearningPathRecommender/releases/download/v1.0.0'
+$DownloadDirectory = Join-Path $env:TEMP 'LearningPathRecommender-v1.0.0'
+
+New-Item -ItemType Directory -Path $DownloadDirectory -Force | Out-Null
+
+$ArchivePath = Join-Path $DownloadDirectory 'runtime-data-v1.0.0.zip'
+$ChecksumPath = Join-Path $DownloadDirectory 'runtime-data-v1.0.0-SHA256SUMS.txt'
+
+Invoke-WebRequest -UseBasicParsing -Uri "$ReleaseBase/runtime-data-v1.0.0.zip" -OutFile $ArchivePath -ErrorAction Stop
+Invoke-WebRequest -UseBasicParsing -Uri "$ReleaseBase/runtime-data-v1.0.0-SHA256SUMS.txt" -OutFile $ChecksumPath -ErrorAction Stop
+
+$ChecksumLines = @(
+    Get-Content -LiteralPath $ChecksumPath -ErrorAction Stop |
+        Where-Object {
+            $_ -match '^[0-9a-fA-F]{64}\s+\*?runtime-data-v1\.0\.0\.zip$'
+        }
+)
+
+if ($ChecksumLines.Count -ne 1) {
+    throw 'Could not find exactly one checksum for the runtime archive.'
+}
+
+$ExpectedHash = ($ChecksumLines[0] -split '\s+')[0]
+$ActualHash = (Get-FileHash -LiteralPath $ArchivePath -Algorithm SHA256 -ErrorAction Stop).Hash
+
+if ($ActualHash -ne $ExpectedHash) {
+    throw 'Runtime archive checksum verification failed.'
+}
+
+& "$env:SystemRoot\System32\tar.exe" -xf $ArchivePath -C .
+
+if ($LASTEXITCODE -ne 0) {
+    throw 'Runtime archive extraction failed.'
+}
+```
+
+Continue with the installation instructions below after extraction.
+
+For processing and training research, the [releases page](https://github.com/Hackzuy/LearningPathRecommender/releases) provides incremental research archives for `v0.1.0` through `v0.7.0`. Extract the relevant archives and their preceding stages into the project root. Each archive includes a separate file manifest and checksum file.
+
+Restored datasets and generated data outputs are ignored by Git. The seven data files already committed to the repository remain tracked.
 
 ## Install on Windows
 
