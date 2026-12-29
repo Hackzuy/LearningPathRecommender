@@ -1,0 +1,6 @@
+﻿case_id,topic_name,topic_folder,known_concepts,top_k
+data_science_stats_probability,Data Science,,Statistics | Probability,20
+data_science_regression,Data Science,,Regression Analysis,20
+game_design_intro,Game Design,,game design,20
+architecture_design,Architecture,,Design | Drawing,20
+music_harmony_composition,Music,,Harmony | Composition,20
